@@ -1,0 +1,66 @@
+# Publishes the extension when a version tag (v*) is pushed.
+#
+# - VS Code Marketplace: Trusted Publishing (OIDC). The `tooljet` publisher has a policy that trusts
+#   this repo, this file (release.yml) and the `release` environment. No token is stored.
+# - Open VSX (Cursor, Windsurf, ...): OVSX_PAT secret on the `release` environment.
+# - The same .vsix is attached to the GitHub release.
+#
+# To release: bump `version` in package.json, update CHANGELOG.md, merge, then push tag v<version>.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    # Must match the environment in the Marketplace Trusted Publishing policy.
+    environment: release
+    permissions:
+      contents: write # create the GitHub release and attach the .vsix
+      id-token: write # GitHub OIDC token for Marketplace Trusted Publishing
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22 # @vscode/vsce 4 and ovsx 1.4 need Node 22+
+          cache: npm
+
+      - run: npm ci
+
+      - name: Check tag matches package.json version
+        run: |
+          PKG_VERSION=$(node -p "require('./package.json').version")
+          if [ "${GITHUB_REF_NAME#v}" != "$PKG_VERSION" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match package.json version $PKG_VERSION"
+            exit 1
+          fi
+          echo "VSIX=dist/tooljet-$PKG_VERSION.vsix" >> "$GITHUB_ENV"
+
+      - run: npm test
+
+      # Builds dist/tooljet-<version>.vsix and checks it with scripts/check-vsix.js
+      - run: npm run package
+
+      - name: Publish to VS Code Marketplace
+        run: npx vsce publish --oidc --packagePath "$VSIX" --skip-duplicate
+
+      - name: Publish to Open VSX
+        run: npx --yes ovsx@1.4.0 publish "$VSIX" --skip-duplicate
+        env:
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+
+      - name: Attach .vsix to GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 \
+            || gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes
+          gh release upload "$GITHUB_REF_NAME" "$VSIX" --clobber

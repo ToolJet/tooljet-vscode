@@ -6,13 +6,15 @@ credentials of its own.
 
 ## Install
 
-The extension is not on a marketplace yet. Install the `.vsix`:
+Search for **ToolJet** (publisher `tooljet`) in your editor's Extensions view and click **Install**:
 
-- **VS Code**: Extensions view → `...` → *Install from VSIX...*, or `code --install-extension tooljet-0.1.4.vsix`
-- **Cursor**: `cursor --install-extension tooljet-0.1.4.vsix`, or drag the file into the Extensions view
-- **Windsurf**: `windsurf --install-extension tooljet-0.1.4.vsix`, or *Install from VSIX...* in the Extensions view
+- **VS Code**: from the [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=tooljet.tooljet),
+  or `code --install-extension tooljet.tooljet`
+- **Cursor, Windsurf and other VS Code-based editors**: from [Open VSX](https://open-vsx.org/extension/tooljet/tooljet)
 
-Build it yourself with `npm ci && npm run package` (it lands in `dist/`).
+Without marketplace access, download the `.vsix` from
+[GitHub Releases](https://github.com/ToolJet/tooljet-vscode/releases) and use *Install from VSIX...* in the
+Extensions view `...` menu.
 
 You also need the ToolJet CLI with the Code mode commands (`tooljet app ...`, `tooljet auth login`). The extension
 offers to install it when it is missing, in a terminal you can watch, and only if you agree: from a ToolJet server
@@ -72,24 +74,6 @@ the offer, so it never replaces your live preview with the starter template or a
 Any other parameter, a repeated one, a fragment, or anything that looks like a credential (a parameter named like
 `token`, `pat`, `key`, `secret`, `code`, `session`..., or a JWT-shaped value) makes the extension refuse the whole link.
 
-### What the ToolJet "Open locally" panel should link to
-
-The page's own origin as `instance`, the API origin the panel already shows in its `tooljet auth login --url` line
-(`instanceOrigin()` in `OpenLocally.jsx`) as `api` when it differs, and the folder name it derives from the app name:
-
-```js
-const link = (scheme) => {
-  const params = new URLSearchParams({ instance: window.location.origin, app: appId });
-  if (instanceOrigin() !== window.location.origin) params.set('api', instanceOrigin());
-  params.set('folder', folder);
-  return `${scheme}://tooljet.tooljet/open?${params}`;
-};
-// scheme: 'vscode' | 'cursor' | 'windsurf'
-```
-
-Add `version` only when the developer should land on a specific version rather than the editing one. Never add a
-token or code.
-
 ## Commands
 
 All under **ToolJet:** in the Command Palette, and in the menu behind the status bar item.
@@ -132,14 +116,3 @@ for that instance whatever its default login is; when it has none, the extension
 - **The CLI path is a machine setting.** A workspace's `.vscode/settings.json` cannot point the extension at another
   executable.
 - The links log (Output → ToolJet) records why a link was refused, never the link itself.
-
-## Develop
-
-```sh
-npm ci
-npm test            # compile and run the unit tests (node:test)
-npm run package     # dist/tooljet-<version>.vsix, then checks its contents
-```
-
-Press F5 in VS Code with this folder open to run an Extension Development Host. To try a link there:
-`open 'vscode://tooljet.tooljet/open?instance=http%3A%2F%2Flocalhost%3A3055&app=<app id>'`.
