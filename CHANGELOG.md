@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.0
+
+- Available on the Visual Studio Marketplace (VS Code) and Open VSX (Cursor, Windsurf and other VS Code-based editors): search for **ToolJet** in the Extensions view. No change to the extension itself since 0.1.4.
+
 ## 0.1.4
 
 - The extension's icon is ToolJet's current mark, in place of the old rocket logo.
