@@ -54,6 +54,23 @@ test('check runs `tooljet app check` in the project and returns its findings', a
   assert.match(ui.messages[0].text, /1 problem/);
 });
 
+test('check reports CLI failures without file diagnostics instead of saying zero problems', async () => {
+  const { p, deps, cli, ui } = setup();
+  cli.reply(`app check --instance ${INSTANCE}`, { code: 1, output: 'Error: App manifest could not be read\n' });
+  const result = await project.check(p, deps);
+  assert.equal(result!.passed, false);
+  assert.deepEqual(result!.findings, []);
+  assert.equal(ui.messages[0].text, 'Check failed: Error: App manifest could not be read');
+});
+
+test('check reports failed launches with no output', async () => {
+  const { p, deps, cli, ui } = setup();
+  cli.reply(`app check --instance ${INSTANCE}`, { code: null, output: '' });
+  const result = await project.check(p, deps);
+  assert.equal(result!.passed, false);
+  assert.equal(ui.messages[0].text, 'Check failed: tooljet app check did not finish');
+});
+
 test("project commands name the linked instance, so the CLI's default login elsewhere does not matter", async () => {
   const { p, deps, cli, logins } = setup({ default: 'https://other.example.com', stored: [INSTANCE] });
   await project.pull(p, deps);

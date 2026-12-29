@@ -61,6 +61,10 @@ export async function check(project: Project, deps: Deps): Promise<CheckResult |
   const errors = parsed.findings.filter((f) => f.severity === 'error').length;
   const warnings = parsed.findings.length - errors;
   if (parsed.generalErrors.length) deps.ui.error(`Check failed: ${parsed.generalErrors[parsed.generalErrors.length - 1]}`);
+  else if (!parsed.passed && errors === 0) {
+    const reason = result.code === null && !result.output.trim() ? 'tooljet app check did not finish' : lastError(result);
+    deps.ui.error(`Check failed: ${reason}`);
+  }
   else if (!parsed.passed) deps.ui.error(`Check found ${errors} problem${errors === 1 ? '' : 's'}: see the Problems panel.`);
   else deps.ui.info(warnings ? `Check passed with ${warnings} accessibility warning${warnings === 1 ? '' : 's'}.` : 'Check passed: no problems.');
   return parsed;
